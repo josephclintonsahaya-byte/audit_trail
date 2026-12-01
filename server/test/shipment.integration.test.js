@@ -106,10 +106,23 @@ async function createShipment(items, overrides = {}) {
   return result.body.shipment;
 }
 
+async function getAllInventories(token) {
+  const firstPage = await api("/api/inventory?limit=100", { token });
+  assert.equal(firstPage.status, 200, JSON.stringify(firstPage.body));
+
+  const inventories = [...firstPage.body.inventories];
+  for (let page = 2; page <= firstPage.body.totalPages; page += 1) {
+    const result = await api(`/api/inventory?limit=100&page=${page}`, { token });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    inventories.push(...result.body.inventories);
+  }
+
+  return inventories;
+}
+
 async function getInventoryQuantity(productId, warehouseId) {
-  const result = await api("/api/inventory", { token: managerToken });
-  assert.equal(result.status, 200);
-  const inventory = result.body.inventories.find(
+  const inventories = await getAllInventories(managerToken);
+  const inventory = inventories.find(
     (record) =>
       String(record.productId?._id) === String(productId) &&
       String(record.warehouseId?._id) === String(warehouseId)
@@ -599,16 +612,13 @@ test("shipment workflow, validation, authorization, movement and transaction rol
     assert.equal(event.performedBy._id, shipment.createdBy._id);
   }
 
-  const inventoriesResponse = await api("/api/inventory", {
-    token: managerToken,
-  });
-  assert.equal(inventoriesResponse.status, 200);
-  const sourceInventoryId = inventoriesResponse.body.inventories.find(
+  const inventories = await getAllInventories(managerToken);
+  const sourceInventoryId = inventories.find(
     (entry) =>
       String(entry.productId?._id) === primaryProductId &&
       String(entry.warehouseId?._id) === sourceWarehouseId
   )._id;
-  const destinationInventoryId = inventoriesResponse.body.inventories.find(
+  const destinationInventoryId = inventories.find(
     (entry) =>
       String(entry.productId?._id) === primaryProductId &&
       String(entry.warehouseId?._id) === destinationWarehouseId

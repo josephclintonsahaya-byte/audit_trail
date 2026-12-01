@@ -77,6 +77,20 @@ async function login(email) {
   return result.body.token;
 }
 
+async function getAllInventories(token) {
+  const firstPage = await api("/api/inventory?limit=100", { token });
+  assert.equal(firstPage.status, 200, JSON.stringify(firstPage.body));
+
+  const inventories = [...firstPage.body.inventories];
+  for (let page = 2; page <= firstPage.body.totalPages; page += 1) {
+    const result = await api(`/api/inventory?limit=100&page=${page}`, { token });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    inventories.push(...result.body.inventories);
+  }
+
+  return inventories;
+}
+
 async function createTestShipment() {
   const result = await api("/api/commands/shipments/create", {
     method: "POST",
@@ -569,9 +583,8 @@ test("command/query APIs replay shipment events and reconstruct historical state
   assert.equal(stream.body.events[2].payload.temperatureC, 4.5);
   assert.ok(stream.body.events.every((event) => event.performedBy));
 
-  const sourceInventory = await api("/api/inventory", { token: managerToken });
-
-  const item = sourceInventory.body.inventories.find(
+  const inventories = await getAllInventories(managerToken);
+  const item = inventories.find(
     (entry) =>
       String(entry.productId?._id) === productId &&
       String(entry.warehouseId?._id) === sourceWarehouseId

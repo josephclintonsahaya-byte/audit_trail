@@ -11,6 +11,14 @@ import shipmentCommandRoutes from "./routes/shipment.command.routes";
 import shipmentQueryRoutes from "./routes/shipment.query.routes";
 import { errorHandler } from "./middleware/error.middleware";
 import { AppError } from "./utils/AppError";
+import cors from "cors";
+
+const allowedOrigins = (
+  process.env.CLIENT_ORIGINS ?? "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const app = express();
 
@@ -22,6 +30,10 @@ app.use(
   })
 );
 app.use(express.json());
+
+app.use(cors({
+  origin: allowedOrigins,
+}));
 
 app.use("/api/users", userRoutes);
 app.use("/api/products", productRoutes);

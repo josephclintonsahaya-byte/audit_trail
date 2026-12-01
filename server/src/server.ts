@@ -3,7 +3,7 @@ import connectDatabase from "./config/database";
 import { startShipmentProjectionWorker } from "./services/event-sourcing/shipment-projection.worker";
 import mongoose from "mongoose";
 
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 const startServer = async (): Promise<void> => {
   let startupOperation = "database.connect";
@@ -14,7 +14,7 @@ const startServer = async (): Promise<void> => {
     const stopProjectionWorker = startShipmentProjectionWorker();
 
     startupOperation = "http.listen";
-    const server = app.listen(PORT, () => {
+    const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(JSON.stringify({
         level: "info",
         event: "server.started",
